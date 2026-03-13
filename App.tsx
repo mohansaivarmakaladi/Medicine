@@ -1,45 +1,33 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React from 'react'
+import AppNavigator from './src/navigation/AppNavigator'
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import notifee, { EventType } from '@notifee/react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+notifee.onForegroundEvent(async ({ type, detail }) => {
 
-  return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
-  );
+  if (type === EventType.DELIVERED) {
+
+    const title = detail.notification?.title
+    const body = detail.notification?.body
+
+    const stored = await AsyncStorage.getItem('notifications')
+    const list = stored ? JSON.parse(stored) : []
+
+    list.unshift({
+      id: Date.now(),
+      title,
+      body,
+      read: false,
+      time: new Date().toISOString()
+    })
+
+    await AsyncStorage.setItem('notifications', JSON.stringify(list))
+
+  }
+
+})
+
+export default function App() {
+  return <AppNavigator />
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
